@@ -98,18 +98,43 @@
                 <div class="grid">
                     <article class="card">
                         <h3>Lithium-Ion Battery Remaining Useful Life (RUL) Telemetry Node and ML Predictor (in progress)</h3>
-                        <p class="lead">Real-time battery voltage and current data sampling using an STM32 Nucleo board paired with an end-to-end machine learning pipeline predicting lithium-ion aging parameters based on derived voltage and temperature features.</p>
-                        <p>This project bridges low-level hardware and predictive machine learning to evaluate lithium-ion battery health in real time. I designed an end-to-end battery discharge telemetry system which captures live voltage and current data from lithium-ion cells via an STM32 microcontroller. The discharge characteristics captured by the telemetry node feed into a trained Random Forest regressor model built on the NASA Prognostics Center of Excellence lithium-ion battery aging dataset to predict the remaining useful life of a battery.</p>
-                        <h4>Telemetry Node (in progress)</h4>
-                        <p>Once complete, the STM32 telemetry node will stream live telemetry data to a computer measuring the voltage and current information of a real test cell. Validation of the model and telemetry node will be performed with multiple types of lithium-ion batteries at different points in their lifecycles.</p>
-                        <h4>ML Predictor (in progress)</h4>
-                        <p>The dataset, from NASA's Ames Research Center, contains strictly voltage, current, and temperature timeseries data for reference discharge cycles as the battery ages. Feature extraction must be performed on the raw voltage data to generate features relevant to battery aging, including ohmic internal resistance, dynamic voltage sag, short-duration energy discharged in watt-hours, and maximum temperature reached. Together, these measurements capture changes in electrical performance and thermal behavior as batteries age. The prediction target is the total watt-hours discharged over an entire drainage period, serving as a measure for the battery's remaining useful capacity and consequently, its remaining useful life.</p>
+                        <p class="lead">Real-time battery voltage and current data sampling using an STM32 Nucleo board paired with an end-to-end machine learning pipeline predicting lithium-ion aging parameters based on voltage curve features.</p>
+                        <p>It is advantageous to know the degradation state of a battery relative to when it was new in order to plan for decreased capacity and eventually replacement. Determining the relative capacity can be done trivially by measuring the total amount of power dispensed by a battery in one discharge, but this method degrades the battery and takes time. Instead, this project seeks to predict the state of health of lithium-ion batteries based on a short discharge window, combining a hardware telemetry node with a trained machine learning pipeline. The node captures live voltage and current data from discharging lithium-ion cells via an STM32 microcontroller. The discharge characteristics captured by the telemetry node feed into a trained Random Forest regressor model built on the NASA Prognostics Center of Excellence lithium-ion battery aging dataset to predict the state of health of a battery from a small discharge window.</p>
+                        <h4>Telemetry Node</h4>
+                        <p>An STM32 connects to an INA219 voltage and current sensor via I2C. The INA219 sensor measures the voltage and current parameters of a test cell over time as it's discharged into a resistive load. The STM32 samples from the sensor at a rate of 1Hz, and it streams the live discharge data via UART to a terminal window on the computer powering the STM32.</p>
+                        <figure>
+                            <img class="responsive-img" src="Telemetry Node.png" alt="Telemetry node during while cycling a battery">
+                            <figcaption style="text-align: center; font-style: italic; color: #555; margin-top: 8px;">
+                                Telemetry node during while cycling a battery.
+                            </figcaption>
+                        </figure>
 
-                        <p>After feature extraction, the data is standardized and used to train a Random Forest Regressor to estimate remaining useful life. Model performance is evaluated by comparing predictions against actual battery discharge measurements, including validation against a real battery drainage test. This provides an opportunity to assess how well a model trained on historical battery cycling data generalizes to real-world measurements.</p>
+                        <figure>
+                            <img class="responsive-img" src="Tel Output.png" alt="Sample of the output of the telemetry node.">
+                            <figcaption style="text-align: center; font-style: italic; color: #555; margin-top: 8px;">
+                                CSV formatted terminal output of the telemetry node, including timestamp, voltage, and current reading.
+                            </figcaption>
+                        </figure>
 
-                        <p>Beyond predictive accuracy, the project uses SHAP (SHapley Additive exPlanations) analysis to investigate the relative importance of individual features and their contributions to model predictions. Particular attention is given to the relationship between early-discharge energy measurements and remaining battery capacity, as well as potential multicollinearity among the extracted features.</p>
+                        <figure>
+                            <img class="responsive-img" src="Voltage vs Time.png" alt="Voltage vs time graph of sensor data">
+                            <figcaption style="text-align: center; font-style: italic; color: #555; margin-top: 8px;">
+                                Voltage curve collected by sensor from lithium-ion cell.
+                            </figcaption>
+                        </figure>
+                        <h4>Artificial Neural Network Predictor</h4>
+                        <p>The CSV output files generated by the telemetry node are fed into a Python script to preprocess the data and perform feature extraction. Then, the neural network predicts the percentage of remaining capacity in the battery compared to when it was new based on the captured discharge window.</p>
+                        
+                        <p>The model was trained on a dataset from NASA's Ames Research Center containing voltage, current, and temperature timeseries data for reference discharge cycles as the battery ages. With this dataset, voltage curves can be plotted and correlated with the state of health of a battery at the time of the generation of the curve, and features were extracted to train the neural network.</p>
 
-                        <p>The ultimate goal is to determine how accurately a battery's remaining useful life can be estimated from just its initial discharge behavior, identify which measurements provide the most predictive information, and evaluate whether a smaller subset of features can achieve comparable accuracy without introducing unnecessary model complexity.</p>
+                        <p>The neural network demonstrated high state of health prediction accuracy even for short sample durations, yielding an r-squared value of 0.80 for the shortest windows tested, and a peak r-squared of 0.93. However, prediction accuracy varied depending on the part of the voltage curve the model predicted from.</p>
+
+                        <figure>
+                            <img class="responsive-img" src="GBR.png" alt="Residuals plot for GBR model">
+                            <figcaption style="text-align: center; font-style: italic; color: #555; margin-top: 8px;">
+                                The neural network's predicted versus actual SOH values depending on what part of the voltage curve it predicted from..
+                            </figcaption>
+                        </figure>
                     </article>
 
                     <article class="card">
